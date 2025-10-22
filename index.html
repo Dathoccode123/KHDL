@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>Earthquake Analytics Dashboard — Ngô Bá Đạt (B22DCCN192)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f172a;        /* slate-900 */
+      --panel: #111827;     /* gray-900 */
+      --text: #e5e7eb;      /* gray-200 */
+      --muted: #9ca3af;     /* gray-400 */
+      --accent: #22d3ee;    /* cyan-400 */
+      --accent-2: #34d399;  /* emerald-400 */
+      --border: #1f2937;    /* gray-800 */
+      --card: #0b1220;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0ea5e9;
+      --accent-2: #10b981;
+      --border: #e5e7eb;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      display: grid; grid-template-columns: 300px 1fr; grid-template-rows: 64px 1fr; grid-template-areas:
+        "header header" "sidebar main";
+    }
+    header {
+      grid-area: header; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--panel); position: sticky; top: 0; z-index: 5;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: .3px; }
+    .brand .dot { width: 10px; height: 10px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 16px var(--accent); }
+    .muted { color: var(--muted); font-weight: 500; }
+    .right { display: flex; align-items: center; gap: 12px; }
+    .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 8px 10px; border-radius: 10px; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .chip {
+      display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--border);
+      background: var(--card); border-radius: 999px; font-weight: 600;
+    }
+    .chip .avatar {
+      width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white; display: grid; place-items: center; font-size: 12px; font-weight: 800;
+    }
+    aside {
+      grid-area: sidebar; border-right: 1px solid var(--border); background: var(--panel); overflow: auto; padding: 14px;
+    }
+    .search { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+    .group { margin: 16px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+    li a {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      text-decoration: none; color: var(--text); background: transparent;
+    }
+    li a:hover { border-color: var(--accent); }
+    li a.active { outline: 2px solid var(--accent); }
+    .tag { font-size: 11px; color: var(--muted); padding: 2px 6px; border: 1px solid var(--border); border-radius: 999px; }
+    main { grid-area: main; display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--panel);
+    }
+    .crumb { color: var(--muted); }
+    .viewer { position: relative; height: 100%; background: var(--card); overflow: auto; }
+    .section {
+      padding: 16px; border-bottom: 1px solid var(--border);
+    }
+    .section h3 { margin: 0 0 8px; font-size: 16px; }
+    .meta-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px;
+    }
+    .meta-item { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--panel); }
+    .meta-item b { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .warn { color: var(--warn); }
+    .danger { color: var(--danger); }
+    .frame-wrap {
+      height: 62vh; min-height: 420px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: #0002;
+    }
+    iframe { width: 100%; height: 100%; border: 0; background: white; }
+    .imgwrap { display: grid; place-items: center; width: 100%; height: 100%; background: #0001; }
+    .imgwrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .prose p { margin: 6px 0; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 8px;}
+    .kpi { border:1px solid var(--border); background: var(--panel); border-radius: 12px; padding: 10px 12px; }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .value { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    @media (max-width: 980px) {
+      body { grid-template-columns: 1fr; grid-template-rows: 64px auto 1fr; grid-template-areas: "header" "sidebar" "main"; }
+      .frame-wrap { height: 55vh; }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <span>Earthquake Dashboard</span>
+      <span class="muted">USGS • 30 ngày gần đây</span>
+    </div>
+    <div class="right">
+      <span class="chip" title="Sinh viên">
+        <span class="avatar">NĐ</span>
+        <span>Ngô Bá Đạt — <b>B22DCCN192</b></span>
+      </span>
+      <button id="toggle-theme" class="btn" title="Đổi theme">Dark / Light</button>
+      <a id="open-new" class="btn" href="#" target="_blank" rel="noopener">Mở tab mới</a>
+    </div>
+  </header>
+
+  <aside>
+    <input id="q" class="search" placeholder="Tìm biểu đồ..." />
+    <div class="group">Plotly / HTML</div>
+    <ul id="list-html"></ul>
+    <div class="group">Ảnh (PNG/JPG)</div>
+    <ul id="list-img"></ul>
+    <p class="muted" style="margin-top:16px">👉 Sửa mảng <b>DATA</b> trong &lt;script&gt; để trỏ đúng file của bạn.</p>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <span class="crumb" id="crumb">Chọn một biểu đồ ở sidebar…</span>
+    </div>
+
+    <div class="viewer" id="viewer">
+      <!-- Phần nội dung của từng biểu đồ được inject ở đây -->
+    </div>
+  </main>
+
+  <script>
+    // ================== CẤU HÌNH DASHBOARD ==================
+    // type: 'html' => file Plotly/Folium .html
+    // type: 'image' => PNG/JPG
+    // desc: mô tả HTML ngắn gọn; meta: thông tin chuyên nghiệp hiển thị ở khung "Thông tin"
+    const DATA = [
+      {
+        id: 'hist',
+        title: 'Histogram Magnitude',
+        path: 'outputs/fig_histogram_magnitude.html',
+        type: 'html', tag: 'Plotly',
+        desc: `
+          <p><b>Mục đích:</b> Quan sát phân phối độ lớn động đất (magnitude) — kiểm tra độ lệch/phân vị và đuôi phân phối.</p>
+          <p><b>Cách đọc:</b> Thanh cao hơn = tần suất lớn hơn. Nên kết hợp <i>box/violin</i> để nhìn outlier.</p>
+        `,
+        meta: {
+          phamvi: '≥ M2.5, 30 ngày gần đây, giờ Asia/Bangkok (UTC+7)',
+          nguon: 'USGS Earthquake GeoJSON Feed (API mở)',
+          chuY: 'Tần suất theo giá trị nhị phân (bins); cấu hình nbins=30.',
+          ungDung: 'Xác định dải magnitude phổ biến để ưu tiên tài nguyên giám sát.'
+        },
+        kpis: [
+          {label: 'Loại biểu đồ', value: 'Histogram'},
+          {label: 'Tương tác', value: 'Zoom, pan, hover'},
+          {label: 'File', value: 'HTML/Plotly'}
+        ]
+      },
+      {
+        id: 'box',
+        title: 'Boxplot theo vùng (region3)',
+        path: 'outputs/fig_box_region_magnitude.html',
+        type: 'html', tag: 'Plotly',
+        desc: `
+          <p><b>Mục đích:</b> So sánh phân vị magnitude giữa các vùng thô (Americas / Europe-Africa / Asia-Oceania).</p>
+          <p><b>Cách đọc:</b> Hộp là Q1–Q3, đường giữa là median; điểm ngoài là outlier.</p>
+        `,
+        meta: {
+          phamvi: '≥ M2.5, 30 ngày gần đây',
+          nguon: 'USGS API',
+          chuY: 'Phân vùng theo kinh độ (xấp xỉ), không phải ranh giới địa chính trị.',
+          ungDung: 'Ưu tiên vùng có tán phương sai lớn/outlier nhiều.'
+        },
+        kpis: [
+          {label: 'Loại biểu đồ', value: 'Boxplot'},
+          {label: 'Số nhóm', value: '3 vùng'},
+          {label: 'File', value: 'HTML/Plotly'}
+        ]
+      },
+      {
+        id: 'violin',
+        title: 'Violin theo mag_bin',
+        path: 'outputs/fig_violin_magbin.html',
+        type: 'html', tag: 'Plotly',
+        desc: `
+          <p><b>Mục đích:</b> Hình dung mật độ magnitude theo nhóm <code>mag_bin</code>.</p>
+          <p><b>Cách đọc:</b> Bề rộng violin ~ mật độ; có hộp median/quartile bên trong.</p>
+        `,
+        meta: {
+          phamvi: '≥ M2.5, 30 ngày gần đây',
+          nguon: 'USGS API',
+          chuY: 'mag_bin: &lt;3, 3–4, 4–5, 5–6, ≥6',
+          ungDung: 'Đánh giá độ tập trung theo bậc magnitude.'
+        },
+        kpis: [
+          {label: 'Loại biểu đồ', value: 'Violin'},
+          {label: 'Nhóm', value: 'mag_bin'},
+          {label: 'File', value: 'HTML/Plotly'}
+        ]
+      },
+      {
+        id: 'area',
+        title: 'Area chart — Số vụ theo ngày',
+        path: 'outputs/fig_area_timeseries_daily_counts.html',
+        type: 'html', tag: 'Plotly',
+        desc: `
+          <p><b>Mục đích:</b> Theo dõi biến động số vụ theo thời gian (ngày) để phát hiện cụm/bùng phát.</p>
+          <p><b>Cách đọc:</b> Đỉnh nhô lên phản ánh ngày có nhiều sự kiện; dùng hover để đọc chính xác.</p>
+        `,
+        meta: {
+          phamvi: '30 ngày gần đây',
+          nguon: 'USGS API',
+          chuY: 'Đếm theo date (Asia/Bangkok).',
+          ungDung: 'Đặt ngưỡng động, cảnh báo theo cụm.'
+        },
+        kpis: [
+          {label: 'Loại biểu đồ', value: 'Area (time series)'},
+          {label: 'Độ phân giải', value: 'Ngày'},
+          {label: 'File', value: 'HTML/Plotly'}
+        ]
+      },
+      {
+        id: 'scatter',
+        title: 'Scatter + OLS — Magnitude vs Depth',
+        path: 'outputs/fig_scatter_regression_mag_vs_depth.html',
+        type: 'html', tag: 'Plotly',
+        desc: `
+          <p><b>Mục đích:</b> Kiểm tra mối liên hệ giữa độ sâu và magnitude.</p>
+          <p><b>Cách đọc:</b> Đường OLS gần phẳng ⇒ tương quan yếu; điểm xa đường có thể là trường hợp đặc biệt.</p>
+        `,
+        meta: {
+          phamvi: '≥ M2.5, 30 ngày',
+          nguon: 'USGS API',
+          chuY: 'Độ sâu tính bằng km; OLS ước lượng tuyến tính đơn.',
+          ungDung: 'Gợi ý cần bổ sung biến kiến tạo khi dự báo magnitude.'
+        },
+        kpis: [
+          {label: 'Loại biểu đồ', value: 'Scatter + Regression'},
+          {label: 'Biến X', value: 'Depth (km)'},
+          {label: 'Biến Y', value: 'Magnitude'}
+        ]
+      },
+      {
+        id: 'heat',
+        title: 'Heatmap tương quan biến số',
+        path: 'outputs/fig_heatmap_correlation.html',
+        type: 'html', tag: 'Plotly',
+        desc: `
+          <p><b>Mục đích:</b> Nhìn nhanh cấu trúc tương quan giữa các biến số đo đạc và đặc trưng.</p>
+          <p><b>Cách đọc:</b> Ô màu đậm | giá trị lớn (±) ⇒ tương quan mạnh; chú ý <code>mag</code> với <code>log_energy_J</code>.</p>
+        `,
+        meta: {
+          phamvi: 'Cùng bộ dữ liệu',
+          nguon: 'Tính từ dữ liệu sạch',
+          chuY: 'Các biến: mag, depth_km, rms, gap, dmin, nst, sig, is_shallow, log_energy_J, hour',
+          ungDung: 'Chọn biến cho mô hình hoặc kiểm định giả thuyết.'
+        },
+        kpis: [
+          {label: 'Loại biểu đồ', value: 'Heatmap'},
+          {label: 'Chuẩn hoá', value: 'corr()'},
+          {label: 'File', value: 'HTML/Plotly'}
+        ]
+      },
+      {
+        id: 'tree',
+        title: 'Treemap — region → mag_bin',
+        path: 'outputs/fig_treemap_region_magbin.html',
+        type: 'html', tag: 'Plotly',
+        desc: `
+          <p><b>Mục đích:</b> Cơ cấu số lượng theo vùng lớn và bậc magnitude.</p>
+          <p><b>Cách đọc:</b> Ô to hơn → nhiều sự kiện hơn; hover để xem chi tiết.</p>
+        `,
+        meta: {
+          phamvi: '≥ M2.5, 30 ngày',
+          nguon: 'USGS API',
+          chuY: 'Phân vùng theo kinh độ (America / Europe-Africa / Asia-Oceania).',
+          ungDung: 'Ưu tiên giám sát theo vùng nóng và bậc magnitude.'
+        },
+        kpis: [
+          {label: 'Loại biểu đồ', value: 'Treemap'},
+          {label: 'Phân cấp', value: 'region3 → mag_bin'},
+          {label: 'File', value: 'HTML/Plotly'}
+        ]
+      },
+      {
+        id: 'map',
+        title: 'Bản đồ Folium — Vị trí sự kiện',
+        path: 'outputs/earthquakes_map.html',
+        type: 'html', tag: 'Folium',
+        desc: `
+          <p><b>Mục đích:</b> Khám phá không gian điểm nóng, zoom/hover để xem cụ thể theo toạ độ.</p>
+          <p><b>Cách đọc:</b> Vòng tròn lớn hơn ~ magnitude lớn hơn (xấp xỉ).</p>
+        `,
+        meta: {
+          phamvi: '≥ M2.5, 30 ngày',
+          nguon: 'USGS + Folium markers',
+          chuY: 'Giới hạn hiển thị ~300 điểm để tối ưu dung lượng HTML.',
+          ungDung: 'Trực quan hoá hotspot & kiểm tra nhanh từng điểm.'
+        },
+        kpis: [
+          {label: 'Loại biểu đồ', value: 'Map (Folium)'},
+          {label: 'Tương tác', value: 'Zoom, pan, popup'},
+          {label: 'File', value: 'HTML/Folium'}
+        ]
+      },
+
+      // Ví dụ ảnh tĩnh (bật khi có file)
+      // {
+      //   id: 'img1',
+      //   title: 'Screenshot Heatmap (PNG)',
+      //   path: 'outputs/heatmap.png',
+      //   type: 'image', tag: 'PNG',
+      //   desc: `<p>Ảnh xuất tĩnh của heatmap để chèn báo cáo.</p>`,
+      //   meta: { phamvi: '—', nguon: 'Plotly static', chuY: '—', ungDung: 'Báo cáo PDF/Word' },
+      //   kpis: [{label:'Định dạng', value:'PNG'}, {label:'Nguồn',value:'Plotly'}]
+      // }
+    ];
+    // ========================================================
+
+    const STATE = { selected: null };
+
+    const elListHtml = document.getElementById('list-html');
+    const elListImg  = document.getElementById('list-img');
+    const elViewer   = document.getElementById('viewer');
+    const elCrumb    = document.getElementById('crumb');
+    const elOpenNew  = document.getElementById('open-new');
+    const elQ        = document.getElementById('q');
+    const elToggle   = document.getElementById('toggle-theme');
+
+    function renderSidebar(filter='') {
+      elListHtml.innerHTML = '';
+      elListImg.innerHTML  = '';
+      const f = filter.trim().toLowerCase();
+      DATA.forEach(item => {
+        const hit = !f || item.title.toLowerCase().includes(f) || (item.tag||'').toLowerCase().includes(f);
+        if (!hit) return;
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = `#${item.id}`;
+        a.onclick = (e)=>{ e.preventDefault(); select(item.id); };
+        const tag = document.createElement('span');
+        tag.className = 'tag'; tag.textContent = item.tag || (item.type==='html'?'HTML':'IMG');
+        a.innerHTML = `<span>${item.title}</span>`;
+        a.appendChild(tag);
+        if (STATE.selected && STATE.selected.id===item.id) a.classList.add('active');
+        li.appendChild(a);
+        if (item.type === 'html') elListHtml.appendChild(li);
+        else elListImg.appendChild(li);
+      });
+      if (!elListHtml.children.length) elListHtml.innerHTML = '<li class="muted">Không có mục phù hợp.</li>';
+      if (!elListImg.children.length)  elListImg.innerHTML  = '<li class="muted">Không có mục phù hợp.</li>';
+    }
+
+    function kpiHtml(kpis=[]) {
+      if (!kpis || !kpis.length) return '';
+      return `
+        <div class="kpis">
+          ${kpis.map(k=>`
+            <div class="kpi">
+              <div class="label">${k.label}</div>
+              <div class="value">${k.value}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function metaHtml(meta={}) {
+      const map = [
+        ['Phạm vi dữ liệu', meta.phamvi || '—'],
+        ['Nguồn', meta.nguon || '—'],
+        ['Lưu ý', meta.chuY || '—'],
+        ['Ứng dụng', meta.ungDung || '—']
+      ];
+      return `
+        <div class="meta-grid">
+          ${map.map(([k,v])=>`
+            <div class="meta-item">
+              <b>${k}</b>
+              <div>${v}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function select(id) {
+      const item = DATA.find(x=>x.id===id);
+      if (!item) return;
+      STATE.selected = item;
+
+      // update sidebar state
+      [...document.querySelectorAll('li a')].forEach(a => a.classList.toggle('active', a.getAttribute('href')===`#${id}`));
+
+      // update viewer with a rich "page"
+      elViewer.innerHTML = `
+        <section class="section">
+          <h3>${item.title}</h3>
+          <div class="prose">${item.desc || ''}</div>
+          ${kpiHtml(item.kpis)}
+        </section>
+
+        <section class="section">
+          <h3>Nội dung biểu đồ</h3>
+          <div class="frame-wrap" id="frameWrap">
+            ${item.type === 'html'
+              ? `<iframe src="${item.path}" loading="eager"></iframe>`
+              : `<div class="imgwrap"><img src="${item.path}" alt="${item.title}" /></div>`
+            }
+          </div>
+          <div class="actions" style="margin-top:10px">
+            <a class="btn" href="${item.path}" target="_blank" rel="noopener">Mở trong tab mới</a>
+            <a class="btn" href="${item.path}" download>⬇️ Tải file</a>
+            <span class="muted">Nếu iframe bị chặn file local, hãy chạy <code>python -m http.server 8000</code> rồi truy cập <code>http://localhost:8000</code>.</span>
+          </div>
+        </section>
+
+        <section class="section">
+          <h3>Thông tin & tiêu chuẩn hiển thị</h3>
+          ${metaHtml(item.meta || {})}
+        </section>
+      `;
+
+      // crumb + open-new
+      elCrumb.textContent = item.title;
+      elOpenNew.href = item.path;
+      history.replaceState(null, '', `#${id}`);
+    }
+
+    // Search
+    elQ.addEventListener('input', (e)=> renderSidebar(e.target.value));
+
+    // Theme toggle
+    elToggle.addEventListener('click', ()=>{
+      const root = document.body;
+      const isLight = root.getAttribute('data-theme')==='light';
+      root.setAttribute('data-theme', isLight ? 'dark' : 'light');
+    });
+
+    // Init
+    renderSidebar();
+    const initial = location.hash ? location.hash.slice(1) : (DATA[0]?.id);
+    if (initial) select(initial);
+  </script>
+</body>
+</html>
+
